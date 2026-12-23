@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chess piece grabber</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef3f6;--fg:#14283a;--a:#7fa9c4;--b:#dde9ef}
+@media (prefers-color-scheme:dark){:root{--bg:#10202e;--fg:#e6f0f6;--a:#35627f;--b:#8fadc0}}
+body{margin:0 auto;max-width:420px;padding:20px;font:16px system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+h1{font-size:1.4rem}
+input,button,a.btn{font:inherit;padding:9px 12px;border:1px solid var(--a);border-radius:6px;background:transparent;color:inherit}
+input{width:100%;box-sizing:border-box}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+button,a.btn{cursor:pointer;text-decoration:none}
+button[aria-pressed=true]{background:var(--a);color:#fff}
+#stage{aspect-ratio:1;display:grid;place-items:center;background:var(--b);color:#14283a;border-radius:8px;text-align:center}
+#stage img{width:80%}
+</style>
+</head>
+<body>
+<h1>Chess piece grabber</h1>
+<label for="style">Style</label>
+<input id="style" value="neo" list="styles" autocomplete="off">
+<datalist id="styles"><option>neo<option>classic<option>wood<option>glass<option>neon<option>alpha<option>bases<option>8_bit<option>marble<option>3d_wood</datalist>
+<div class="row" id="colors"></div>
+<div class="row" id="pieces"></div>
+<div id="stage"><img id="img" alt=""><p id="err" hidden></p></div>
+<div class="row"><button id="dl">Download</button><a class="btn" id="open" target="_blank" rel="noopener">Open image</a></div>
+<p id="note" role="status"></p>
+<script>
+const $=id=>document.getElementById(id);
+let color='w',piece='p';
+function group(el,items,get,set){
+  for(const [key,label] of items){
+    const b=document.createElement('button');
+    b.textContent=label;b.dataset.k=key;
+    b.onclick=()=>{set(key);mark();show()};
+    $(el).append(b);
+  }
+  function mark(){[...$(el).children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===get()))}
+  mark();
+}
+group('colors',[['w','White'],['b','Black']],()=>color,v=>color=v);
+group('pieces',[['p','Pawn'],['n','Knight'],['b','Bishop'],['r','Rook'],['q','Queen'],['k','King']],()=>piece,v=>piece=v);
+const style=()=>$('style').value.trim().toLowerCase().replace(/[\s-]+/g,'_');
+const url=()=>`https://www.chess.com/chess-themes/pieces/${encodeURIComponent(style())}/300/${color}${piece}.png`;
+function show(){
+  $('note').textContent='';$('err').hidden=true;$('img').hidden=false;
+  $('img').alt=`${style()} ${color}${piece}`;
+  $('img').src=$('open').href=url();
+}
+$('img').onerror=()=>{$('img').hidden=true;$('err').hidden=false;$('err').textContent='No image loaded. Check the style name.'};
+$('style').oninput=show;
+$('dl').onclick=async()=>{
+  const u=url(),name=`${style()}_${color}${piece}.png`;
+  try{
+    const r=await fetch(u);
+    if(!r.ok)throw 0;
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(await r.blob());a.download=name;
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }catch{
+    $('note').textContent='Direct download didn’t work. Use “Open image”, then right-click or long-press it to save.';
+  }
+};
+show();
+</script>
+</body>
+</html>
